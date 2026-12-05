@@ -1,0 +1,287 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Partitura Studio — Éditeur de Partitions &amp; Conversion d'Image (OMR)</title>
+  <link rel="stylesheet" href="styles.css" />
+  <script defer src="js/music-theory.js"></script>
+  <script defer src="js/engraver.js"></script>
+  <script defer src="js/omr.js"></script>
+  <script defer src="js/audio.js"></script>
+  <script defer src="js/app.js"></script>
+</head>
+<body>
+  <div class="app-shell">
+    <!-- Barre supérieure -->
+    <header class="topbar no-print">
+      <div class="brand">
+        <div class="brand-icon" aria-hidden="true">♪</div>
+        <div>
+          <div class="brand-title">Partitura Studio</div>
+          <div class="brand-sub">Éditeur de partitions &amp; OMR</div>
+        </div>
+      </div>
+
+      <div class="meta-inputs">
+        <input id="input-title" type="text" class="meta-field title-field" value="Au Clair de la Lune" aria-label="Titre de la partition" placeholder="Titre de l'œuvre" />
+        <input id="input-composer" type="text" class="meta-field composer-field" value="Traditionnel français" aria-label="Compositeur" placeholder="Compositeur" />
+      </div>
+
+      <div class="transport-group">
+        <button id="btn-play" class="btn btn-emerald" title="Lire / Arrêter (Espace)">
+          <span class="icon-play">▶</span> <span id="play-label">Lire</span>
+        </button>
+        <label class="tempo-control" title="Tempo en battements par minute">
+          <span>♩=</span>
+          <input id="input-tempo" type="number" min="30" max="260" value="108" />
+        </label>
+        <button id="btn-metronome" class="btn btn-ghost" title="Activer/Désactiver le métronome" aria-pressed="false">
+          Métronome
+        </button>
+      </div>
+
+      <div class="header-actions">
+        <button id="btn-undo" class="btn btn-icon" title="Annuler (Ctrl+Z)" disabled>↶</button>
+        <button id="btn-redo" class="btn btn-icon" title="Rétablir (Ctrl+Y)" disabled>↷</button>
+
+        <select id="select-sample" class="select-compact" aria-label="Charger un modèle">
+          <option value="">Modèles...</option>
+          <option value="clairDeLaLune">Au Clair de la Lune</option>
+          <option value="odeToJoy">Hymne à la Joie</option>
+          <option value="empty">Partition vierge</option>
+        </select>
+
+        <button id="btn-open-omr" class="btn btn-primary">
+          <span>📷</span> Image → Partition (OMR)
+        </button>
+
+        <div class="dropdown">
+          <button id="btn-export-menu" class="btn btn-outline">Fichier / Export ▾</button>
+          <div id="export-menu" class="dropdown-menu hidden">
+            <label class="dropdown-item file-label">
+              Importer MusicXML / JSON...
+              <input id="input-import-file" type="file" accept=".xml,.musicxml,.json" hidden />
+            </label>
+            <hr />
+            <button id="btn-export-xml" class="dropdown-item">Exporter en MusicXML (.musicxml)</button>
+            <button id="btn-export-midi" class="dropdown-item">Exporter en MIDI (.mid)</button>
+            <button id="btn-export-svg" class="dropdown-item">Exporter en image SVG (.svg)</button>
+            <button id="btn-export-json" class="dropdown-item">Sauvegarder projet (.json)</button>
+            <hr />
+            <button id="btn-print" class="dropdown-item">Imprimer / Enregistrer en PDF</button>
+          </div>
+        </div>
+      </div>
+    </header>
+
+    <!-- Barre d'outils de notation -->
+    <nav class="toolbar no-print" aria-label="Outils de notation musicale">
+      <div class="tool-group" role="group" aria-label="Durée de note">
+        <button class="tool-btn duration-btn" data-duration="whole" title="Ronde (Touche 1)">
+          <svg viewBox="0 0 24 24" class="note-icon"><ellipse cx="12" cy="12" rx="6" ry="4" fill="none" stroke="currentColor" stroke-width="2.2"/></svg>
+          <span>Ronde</span>
+        </button>
+        <button class="tool-btn duration-btn" data-duration="half" title="Blanche (Touche 2)">
+          <svg viewBox="0 0 24 24" class="note-icon"><ellipse cx="10" cy="16" rx="5" ry="3.5" transform="rotate(-18 10 16)" fill="none" stroke="currentColor" stroke-width="2"/><line x1="14.5" y1="15" x2="14.5" y2="3" stroke="currentColor" stroke-width="1.8"/></svg>
+          <span>Blanche</span>
+        </button>
+        <button class="tool-btn duration-btn active" data-duration="quarter" title="Noire (Touche 3)">
+          <svg viewBox="0 0 24 24" class="note-icon"><ellipse cx="10" cy="16" rx="5" ry="3.5" transform="rotate(-18 10 16)" fill="currentColor"/><line x1="14.5" y1="15" x2="14.5" y2="3" stroke="currentColor" stroke-width="1.8"/></svg>
+          <span>Noire</span>
+        </button>
+        <button class="tool-btn duration-btn" data-duration="eighth" title="Croche (Touche 4)">
+          <svg viewBox="0 0 24 24" class="note-icon"><ellipse cx="9" cy="16" rx="4.8" ry="3.3" transform="rotate(-18 9 16)" fill="currentColor"/><line x1="13.5" y1="15" x2="13.5" y2="3" stroke="currentColor" stroke-width="1.8"/><path d="M13.5 3 C18 6, 19 10, 15 13" fill="none" stroke="currentColor" stroke-width="1.8"/></svg>
+          <span>Croche</span>
+        </button>
+        <button class="tool-btn duration-btn" data-duration="sixteenth" title="Double-croche (Touche 5)">
+          <svg viewBox="0 0 24 24" class="note-icon"><ellipse cx="9" cy="16" rx="4.8" ry="3.3" transform="rotate(-18 9 16)" fill="currentColor"/><line x1="13.5" y1="15" x2="13.5" y2="3" stroke="currentColor" stroke-width="1.8"/><path d="M13.5 3 C18 5, 19 8, 15 11 M13.5 7 C18 9, 19 12, 15 15" fill="none" stroke="currentColor" stroke-width="1.7"/></svg>
+          <span>Double</span>
+        </button>
+      </div>
+
+      <div class="tool-sep"></div>
+
+      <div class="tool-group" role="group" aria-label="Modificateurs">
+        <button id="btn-dotted" class="tool-btn" title="Note pointée (Touche .)" aria-pressed="false">
+          <strong>•</strong> <span>Pointée</span>
+        </button>
+        <button id="btn-rest" class="tool-btn" title="Mode Silence (Touche R)" aria-pressed="false">
+          <strong>𝄽</strong> <span>Silence</span>
+        </button>
+      </div>
+
+      <div class="tool-sep"></div>
+
+      <div class="tool-group" role="group" aria-label="Altérations">
+        <button class="tool-btn acc-btn" data-acc="#" title="Dièse">♯</button>
+        <button class="tool-btn acc-btn" data-acc="b" title="Bémol">♭</button>
+        <button class="tool-btn acc-btn" data-acc="n" title="Bécarre">♮</button>
+      </div>
+
+      <div class="tool-sep"></div>
+
+      <div class="tool-group" role="group" aria-label="Structure de portée">
+        <label class="inline-select">
+          <span>Clé</span>
+          <select id="select-clef">
+            <option value="treble">Sol</option>
+            <option value="bass">Fa</option>
+            <option value="alto">Ut 3</option>
+          </select>
+        </label>
+
+        <label class="inline-select">
+          <span>Armure</span>
+          <select id="select-key">
+            <option value="0">0 (Do maj)</option>
+            <option value="1">1♯ (Sol maj)</option>
+            <option value="2">2♯ (Ré maj)</option>
+            <option value="3">3♯ (La maj)</option>
+            <option value="4">4♯ (Mi maj)</option>
+            <option value="-1">1♭ (Fa maj)</option>
+            <option value="-2">2♭ (Si♭ maj)</option>
+            <option value="-3">3♭ (Mi♭ maj)</option>
+            <option value="-4">4♭ (La♭ maj)</option>
+          </select>
+        </label>
+
+        <label class="inline-select">
+          <span>Mesure</span>
+          <select id="select-time">
+            <option value="4/4">4/4</option>
+            <option value="3/4">3/4</option>
+            <option value="2/4">2/4</option>
+            <option value="6/8">6/8</option>
+            <option value="3/8">3/8</option>
+            <option value="2/2">2/2</option>
+          </select>
+        </label>
+      </div>
+
+      <div class="tool-sep"></div>
+
+      <div class="tool-group">
+        <button id="btn-add-measure" class="tool-btn" title="Ajouter une mesure à la fin">+ Mesure</button>
+        <button id="btn-remove-measure" class="tool-btn" title="Supprimer la dernière mesure">− Mesure</button>
+        <button id="btn-delete-note" class="tool-btn danger" title="Supprimer la note sélectionnée (Suppr)" disabled>🗑 Suppr.</button>
+      </div>
+    </nav>
+
+    <!-- Zone principale de partition -->
+    <main class="workspace">
+      <div class="paper-container">
+        <div class="paper-sheet">
+          <svg id="score-svg" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Partition musicale interactive"></svg>
+        </div>
+      </div>
+
+      <!-- Clavier rapide de saisie -->
+      <section class="piano-dock no-print" aria-label="Clavier de saisie rapide">
+        <div class="piano-header">
+          <span class="piano-title">Saisie rapide au clavier / piano :</span>
+          <div class="octave-ctrl">
+            <span>Octave :</span>
+            <button id="btn-oct-down" class="btn-mini">−</button>
+            <strong id="octave-label">4</strong>
+            <button id="btn-oct-up" class="btn-mini">+</button>
+          </div>
+          <span class="hint-text">Astuce : cliquez directement sur une portée, utilisez les touches <code>C D E F G A B</code> ou <code>↑ / ↓</code> sur une note sélectionnée.</span>
+        </div>
+        <div id="piano-keys" class="piano-keys"></div>
+      </section>
+    </main>
+
+    <!-- Barre de statut -->
+    <footer class="statusbar no-print">
+      <div id="status-selection">Prêt — Cliquez sur la portée pour saisir une note</div>
+      <div id="status-measure">4 mesures · 4/4</div>
+    </footer>
+  </div>
+
+  <!-- Modal Convertisseur Image → Partition (OMR) -->
+  <div id="omr-modal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="omr-modal-title">
+    <div class="modal-card">
+      <div class="modal-header">
+        <div>
+          <h2 id="omr-modal-title">Convertir une image de partition (OMR)</h2>
+          <p class="modal-subtitle">Importez une image (PNG, JPG, WebP) ou testez avec une partition démo, ajustez la détection si besoin, puis convertissez en partition modifiable.</p>
+        </div>
+        <button id="btn-close-omr" class="btn btn-icon" aria-label="Fermer">✕</button>
+      </div>
+
+      <div class="modal-body">
+        <div class="omr-controls">
+          <label id="omr-dropzone" class="dropzone">
+            <input id="input-omr-file" type="file" accept="image/*" hidden />
+            <span class="dropzone-icon">📄</span>
+            <span><strong>Choisir une image de partition</strong> ou glisser-déposer ici</span>
+          </label>
+
+          <div class="omr-side-actions">
+            <button id="btn-omr-demo" class="btn btn-outline">✨ Tester avec une image démo</button>
+          </div>
+        </div>
+
+        <div id="omr-settings-bar" class="omr-settings hidden">
+          <label>
+            Clé :
+            <select id="omr-clef">
+              <option value="treble">Clé de Sol</option>
+              <option value="bass">Clé de Fa</option>
+              <option value="alto">Clé d’Ut 3</option>
+            </select>
+          </label>
+          <label>
+            Mesure :
+            <select id="omr-time">
+              <option value="4/4">4/4</option>
+              <option value="3/4">3/4</option>
+              <option value="2/4">2/4</option>
+              <option value="6/8">6/8</option>
+            </select>
+          </label>
+          <label class="threshold-label">
+            Contraste / Seuil (<span id="omr-thresh-val">0</span>) :
+            <input id="omr-threshold" type="range" min="-60" max="60" value="0" />
+          </label>
+          <label>
+            Ajout manuel (clic sur portée) :
+            <select id="omr-manual-dur">
+              <option value="quarter">Noire</option>
+              <option value="half">Blanche</option>
+              <option value="whole">Ronde</option>
+              <option value="eighth">Croche</option>
+            </select>
+          </label>
+          <div id="omr-stats" class="omr-stats">0 portées · 0 notes</div>
+        </div>
+
+        <div id="omr-workspace" class="omr-workspace hidden">
+          <div class="omr-pane">
+            <div class="omr-pane-title">
+              1. Image analysée &amp; détections
+              <small>(Cliquez sur un cercle pour le retirer, ou sur une ligne de portée pour ajouter une note)</small>
+            </div>
+            <div class="omr-canvas-wrap">
+              <canvas id="omr-canvas"></canvas>
+            </div>
+          </div>
+
+          <div class="omr-pane">
+            <div class="omr-pane-title">2. Aperçu de la partition modifiable générée</div>
+            <div class="omr-preview-wrap">
+              <svg id="omr-preview-svg" xmlns="http://www.w3.org/2000/svg"></svg>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="modal-footer">
+        <button id="btn-cancel-omr" class="btn btn-ghost">Annuler</button>
+        <button id="btn-apply-omr" class="btn btn-primary" disabled>Convertir en partition modifiable</button>
+      </div>
+    </div>
+  </div>
+</body>
+</html>
